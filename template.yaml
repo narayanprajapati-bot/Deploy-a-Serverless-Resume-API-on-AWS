@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless Resume API - API Gateway + Lambda + DynamoDB
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    Description: API Gateway stage name
+  RateLimit:
+    Type: Number
+    Default: 5
+    Description: Steady-state requests per second allowed by the usage plan
+  BurstLimit:
+    Type: Number
+    Default: 10
+    Description: Maximum burst of requests allowed by the usage plan
+  DailyQuota:
+    Type: Number
+    Default: 1000
+    Description: Maximum requests per day per API key
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ResumeTable
+        LOG_LEVEL: INFO
+
+Resources:
+  # ---------- Data layer ----------
+  ResumeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-resume"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: section, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: section, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  # ---------- Compute layer ----------
+  ResumeApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-api"
+      Description: Returns resume sections from DynamoDB
+      CodeUri: src/api/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResumeTable
+      Events:
+        FullResume:
+          Type: Api
+          Properties: { RestApiId: !Ref ResumeApi, Path: /resume, Method: GET }
+        Personal:
+          Type: Api
+          Properties: { RestApiId: !Ref ResumeApi, Path: /resume/personal, Method: GET }
+        Experience:
+          Type: Api
+          Properties: { RestApiId: !Ref ResumeApi, Path: /resume/experience, Method: GET }
+        Education:
+          Type: Api
+          Properties: { RestApiId: !Ref ResumeApi, Path: /resume/education, Method: GET }
+        Skills:
+          Type: Api
+          Properties: { RestApiId: !Ref ResumeApi, Path: /resume/skills, Method: GET }
+
+  SeedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-seed"
+      Description: Loads resume.json into DynamoDB during deployment
+      CodeUri: src/seed/
+      Handler: seed.lambda_handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResumeTable
+
+  SeedResumeData:
+    Type: Custom::ResumeSeed
+    Properties:
+      ServiceToken: !GetAtt SeedFunction.Arn
+      DataVersion: "1" # bump to force a reload after editing resume.json
+
+  # ---------- API layer ----------
+  ResumeApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-api"
+      StageName: !Ref Stage
+      Auth:
+        ApiKeyRequired: true # every method needs the x-api-key header
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          UsagePlanName: !Sub "${AWS::StackName}-usage-plan"
+          Description: Throttling and quota for resume API consumers
+          Throttle:
+            RateLimit: !Ref RateLimit
+            BurstLimit: !Ref BurstLimit
+          Quota:
+            Limit: !Ref DailyQuota
+            Period: DAY
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          LoggingLevel: ERROR
+          MetricsEnabled: true
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL of the Resume API
+    Value: !Sub "https://${ResumeApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/resume"
+  ApiKeyId:
+    Description: "Fetch the key value: aws apigateway get-api-key --api-key <id> --include-value --query value --output text"
+    Value: !Ref ResumeApiApiKey
+  TableName:
+    Value: !Ref ResumeTable
