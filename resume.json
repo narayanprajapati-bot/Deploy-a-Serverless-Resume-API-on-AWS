@@ -1,0 +1,61 @@
+{
+  "personal": {
+    "name": "Aarav Mehta",
+    "title": "Cloud & Backend Engineer",
+    "email": "aarav.mehta@example.com",
+    "phone": "+91-90000-00000",
+    "location": "Mumbai, India",
+    "linkedin": "https://www.linkedin.com/in/aarav-mehta-example",
+    "github": "https://github.com/aarav-mehta-example",
+    "summary": "Cloud engineer with hands-on experience building serverless and containerised applications on AWS, with a focus on automation, security and cost efficiency."
+  },
+  "experience": [
+    {
+      "company": "CloudNest Technologies",
+      "role": "Cloud Engineer",
+      "location": "Mumbai, India",
+      "startDate": "2024-07",
+      "endDate": "Present",
+      "highlights": [
+        "Designed and deployed serverless REST APIs using API Gateway, Lambda and DynamoDB.",
+        "Automated infrastructure provisioning with AWS SAM and CloudFormation.",
+        "Reduced monthly compute cost by 35% by migrating cron servers to scheduled Lambda functions."
+      ]
+    },
+    {
+      "company": "DataBridge Solutions",
+      "role": "Backend Developer Intern",
+      "location": "Pune, India",
+      "startDate": "2023-06",
+      "endDate": "2024-06",
+      "highlights": [
+        "Built Python microservices and REST endpoints consumed by a React dashboard.",
+        "Wrote unit tests that raised code coverage from 48% to 82%.",
+        "Set up CI pipelines with GitHub Actions for automated testing and deployment."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "University of Mumbai",
+      "degree": "B.Sc. in Computer Science",
+      "location": "Mumbai, India",
+      "startDate": "2021",
+      "endDate": "2024",
+      "grade": "CGPA 8.7 / 10"
+    },
+    {
+      "institution": "Maharashtra State Board",
+      "degree": "Higher Secondary Certificate (Science)",
+      "location": "Mumbai, India",
+      "startDate": "2019",
+      "endDate": "2021",
+      "grade": "88%"
+    }
+  ],
+  "skills": [
+    { "category": "Cloud", "items": ["AWS Lambda", "API Gateway", "DynamoDB", "S3", "IAM", "CloudWatch"] },
+    { "category": "Infrastructure as Code", "items": ["AWS SAM", "CloudFormation", "Git", "GitHub Actions"] },
+    { "category": "Programming", "items": ["Python", "JavaScript", "SQL", "Bash"] }
+  ]
+}
